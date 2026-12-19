@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>МП Панель</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#172c26;font:15px system-ui}header{background:#123b30;color:white;padding:24px max(5vw,16px);display:flex;justify-content:space-between;align-items:center}header strong{font-size:24px}main{max-width:1180px;margin:auto;padding:28px 20px}nav,.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}button,select,input{font:inherit;padding:10px 13px;border:1px solid #c9d7cf;background:white;border-radius:8px;color:inherit}button{cursor:pointer}button.active{background:#185744;color:white}h1{font-size:36px;margin:12px 0}p{line-height:1.5}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.card,section{background:white;border:1px solid #dce5de;border-radius:14px;padding:20px;margin-bottom:14px}.card strong{display:block;margin-top:8px;font-size:28px}.chart{height:145px;display:flex;gap:4%;align-items:end}.chart span{flex:1;background:#48a68a;border-radius:5px 5px 0 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px;border-bottom:1px solid #e6ede7;white-space:nowrap}.alert{background:#fff4d9}.muted{color:#526860}
+</style>
+<header><strong>МП Панель</strong><span>Демонстрационные данные</span></header>
+<main><nav id="nav" aria-label="Разделы"></nav><div class="filters"><select id="shop" aria-label="Магазин"><option value="0">Все магазины</option><option value="1">Ozon · Дом</option><option value="2">Ozon · Склад</option></select><select id="period" aria-label="Период"><option value="1">7 дней</option><option value="4">28 дней</option></select></div><div id="view"></div></main>
+<script>
+const tabs=['Главная','Товары','Аналитика','Финансы','Настройки'];
+const settings={
+ 'Учётная запись':'Имя, телефон и подтверждение почты',
+ 'Организация':'Данные организации и платёжные реквизиты',
+ 'Пользователи':'Приглашения, роли и доступ к магазинам',
+ 'API ключи':'Подключения Ozon, Wildberries и Яндекс Маркета',
+ 'Настройки магазинов':'Налоги, даты действия ставок и условия логистики',
+ 'Подписка':'Тариф, баланс, следующий платёж и промокод',
+ 'Программа лояльности':'Реферальная программа, бонусы и статистика',
+ 'Интеграции':'MCP, подключённые приложения и отзыв доступа'
+};
+const products=[
+ {id:'P101',name:'Комплект полотенец',shop:1,stock:44,orders:60,sold:48,price:1400,cost:520},
+ {id:'P102',name:'Корзина для хранения',shop:1,stock:0,orders:35,sold:25,price:990,cost:340},
+ {id:'P103',name:'Настольная лампа',shop:2,stock:18,orders:24,sold:16,price:2150,cost:null},
+ {id:'P104',name:'Органайзер',shop:2,stock:8,orders:30,sold:22,price:760,cost:320}
+];
+const nav=document.querySelector('#nav'), view=document.querySelector('#view'), shop=document.querySelector('#shop'), period=document.querySelector('#period');
+let tab=0, setting=0, issue='';
+const rub=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(n);
+const cards=items=>'<div class="cards">'+items.map(([k,v])=>'<div class="card">'+k+'<strong>'+v+'</strong></div>').join('')+'</div>';
+function render(){
+ const items=products.filter(p=>!+shop.value||p.shop===+shop.value), scale=+period.value;
+ const sum=f=>items.reduce((s,p)=>s+f(p),0)*scale;
+ const revenue=sum(p=>p.sold*p.price), fees=sum(p=>p.sold*Math.round(p.price*.18)), logistics=sum(p=>p.sold*85), missing=items.filter(p=>p.cost===null).length;
+ const profit=sum(p=>p.cost===null?0:p.sold*(p.price-Math.round(p.price*.18)-85-p.cost));
+ nav.innerHTML=tabs.map((t,i)=>'<button class="'+(i===tab?'active':'')+'" data-tab="'+i+'">'+t+'</button>').join('');
+ let body='';
+ if(tab===0) body=cards([['Заказы',sum(p=>p.orders)+' шт.'],['Продажи',rub(revenue)],['Прибыль по SKU с себестоимостью',rub(profit)]])+
+ '<section class="alert"><h2>Требует внимания</h2><button data-issue="cost">Без себестоимости · '+missing+'</button> <button data-issue="stock">Нет в наличии · '+items.filter(p=>!p.stock).length+'</button></section>';
+ if(tab===1) body='<section><button data-issue="">Все товары</button> <button data-issue="cost">Без себестоимости</button> <button data-issue="stock">Нет в наличии</button><div class="scroll"><table><thead><tr><th>SKU</th><th>Товар</th><th>Остаток</th><th>Себестоимость</th></tr></thead><tbody>'+items.filter(p=>issue==='cost'?p.cost===null:issue==='stock'?!p.stock:true).map(p=>'<tr><td>'+p.id+'</td><td>'+p.name+'</td><td>'+p.stock+'</td><td>'+(p.cost===null?'Нет данных':rub(p.cost))+'</td></tr>').join('')+'</tbody></table></div></section>';
+ if(tab===2) body=cards([['Заказано',rub(sum(p=>p.orders*p.price))],['Доля завершённых',Math.round(100*sum(p=>p.sold)/sum(p=>p.orders))+'%']])+'<section><h2>Заказы по дням</h2><div class="chart" aria-label="Динамика заказов">'+[45,73,56,80,62,93,76].map((h,i)=>'<span style="height:'+h+'%" title="День '+(i+1)+'"></span>').join('')+'</div><p class="muted">Иллюстрация динамики на демоданных</p></section>';
+ if(tab===3) body=cards([['Продажи',rub(revenue)],['Комиссия',rub(fees)],['Логистика',rub(logistics)],['Себестоимость в учёте',rub(sum(p=>p.sold*(p.cost??0)))],['Прибыль по SKU с себестоимостью',rub(profit)]])+'<section><p>Товаров без себестоимости в выборке: '+missing+'. Их продажи входят в выручку. Прибыль рассчитана по позициям с заполненной себестоимостью, до налогов и внешних расходов.</p></section>';
+ if(tab===4) body='<section><nav aria-label="Настройки">'+Object.keys(settings).map((k,i)=>'<button data-setting="'+i+'" class="'+(i===setting?'active':'')+'">'+k+'</button>').join('')+'</nav><h2>'+Object.keys(settings)[setting]+'</h2><p>'+Object.values(settings)[setting]+'</p><p class="muted">Предпросмотр раздела</p></section>';
+ view.innerHTML='<h1>'+tabs[tab]+'</h1>'+body;
+}
+document.querySelector('main').addEventListener('click',e=>{
+ const d=e.target.dataset;
+ if(d.tab!==undefined){tab=+d.tab;issue='';render()}
+ if(d.issue!==undefined){tab=1;issue=d.issue;render()}
+ if(d.setting!==undefined){setting=+d.setting;render()}
+});
+shop.onchange=period.onchange=render;
+render();
+</script></html>
