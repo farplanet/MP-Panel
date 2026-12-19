@@ -137,6 +137,7 @@ function render(){
  if(tab===2) body=cards([['Заказано',rub(sum(p=>p.orders*p.price))],['Доля завершённых',Math.round(100*sum(p=>p.sold)/sum(p=>p.orders))+'%']]);
  if(tab===3) body=cards([['Продажи',rub(revenue)],['Комиссия',rub(fees)],['Логистика',rub(logistics)],['Себестоимость в учёте',rub(sum(p=>p.sold*(p.cost??0)))],['Прибыль по SKU с себестоимостью',rub(profit)]])+'<section><p>Товаров без себестоимости в выборке: '+missing+'. Их продажи входят в выручку. Прибыль рассчитана по позициям с заполненной себестоимостью, до налогов и внешних расходов.</p></section>';
  if(tab===4) body='<section><p>'+Object.values(settings)[setting]+'</p><p class="muted">Предпросмотр раздела</p></section>';
+ if(route==='api') body='<section><h2>Яндекс Маркет</h2><p>Для подключения нужны Campaign ID и API-Key с правом просмотра заказов. Ключ вводится в закрытом локальном кабинете.</p><a href="http://127.0.0.1:18742/" target="_blank" rel="noopener">Открыть локальное подключение</a><details><summary>Как запустить</summary><p>Скачайте и распакуйте проект. При установленном Node.js 22+ выполните в папке проекта <code>node server/server.mjs</code>. Введите в открывшемся кабинете код из терминала.</p><a href="https://github.com/farplanet/MP-Panel/archive/refs/heads/mp-panel.zip">Скачать проект</a></details></section>';
  body=detail(items,scale,{revenue,fees,logistics,profit})??body;
  if(['main','analytics','finance'].includes(route)){
    const rows=dailyMetrics(items,scale);
